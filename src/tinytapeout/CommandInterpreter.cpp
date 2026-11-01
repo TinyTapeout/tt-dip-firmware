@@ -59,22 +59,23 @@ bool CommandInterpreter::appendInputData(uint8_t * bytes, uint8_t len) {
 	return false;
 }
 
-
 static CommandStringMapping CmdStringMatchMap[] = {
 			CommandStringMapping(Command::HELP, "?"),
 			CommandStringMapping(Command::HELP, "help"),
-			CommandStringMapping(Command::DUMP_STATE, "dump_state"),
-			CommandStringMapping(Command::SELECT_DESIGN, "select_design"),
-			CommandStringMapping(Command::SET_CLOCK_HZ, "set_clock_hz"),
-			CommandStringMapping(Command::RUN_FACTORY_TEST, "run_factory_test"),
-			CommandStringMapping(Command::RESET_PROJECT, "reset_project"),
-			CommandStringMapping(Command::MANUAL_CLOCK, "manual_clock"),
-			CommandStringMapping(Command::READ_ROM, "read_rom"),
-			CommandStringMapping(Command::DUMP_SETTINGS, "dump_settings"),
-			CommandStringMapping(Command::ABOUT, "about"),
-			CommandStringMapping(Command::RESTART, "restart"),
-			CommandStringMapping(Command::SET_SYS_MUX_EXT, "set_mux_ext"),
-			CommandStringMapping(Command::SET_SYS_CLK_EXT, "set_clk_ext"),
+			CommandStringMapping(Command::DUMP_STATE, CMDSTR_DUMP_STATE),
+			CommandStringMapping(Command::SELECT_DESIGN, CMDSTR_SELECT_DESIGN),
+			CommandStringMapping(Command::SET_DEFAULT_DESIGN, CMDSTR_SET_DEFAULT),
+			CommandStringMapping(Command::SET_CLOCK_HZ, CMDSTR_SET_CLOCK_HZ),
+			CommandStringMapping(Command::START_FACTORY_TEST, CMDSTR_START_FACTORY_TEST),
+			CommandStringMapping(Command::RESET_PROJECT, CMDSTR_RESET_PROJECT),
+			CommandStringMapping(Command::MANUAL_CLOCK, CMDSTR_MANUAL_CLOCK),
+			CommandStringMapping(Command::READ_SHUTTLE, CMDSTR_READ_SHUTTLE),
+			CommandStringMapping(Command::DUMP_SETTINGS, CMDSTR_DUMP_SETTINGS),
+			CommandStringMapping(Command::ABOUT, CMDSTR_ABOUT),
+			CommandStringMapping(Command::RESTART, CMDSTR_RESTART),
+			CommandStringMapping(Command::SET_SYS_MUX_EXT, CMDSTR_SET_SYS_MUX_EXT),
+			CommandStringMapping(Command::SET_SYS_CLK_EXT, CMDSTR_SET_SYS_CLK_EXT),
+			CommandStringMapping(Command::WRITE_CONFIG, CMDSTR_WRITE_CONFIG),
 
 			CommandStringMapping(Command::NA, NULL),
 

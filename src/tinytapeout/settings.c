@@ -34,8 +34,8 @@
 #define TT_DIP_CLOCK_AND_RESET_EXTERNALLY_DRIVEN	0
 #endif
 
-#ifndef TT_DIP_RESET_DESIGN_ON_LOAD
-#define TT_DIP_RESET_DESIGN_ON_LOAD 1
+#ifndef TTDIP_NUM_CLOCKS_ON_PROJ_RESET
+#define TTDIP_NUM_CLOCKS_ON_PROJ_RESET 5
 #endif
 
 
@@ -47,6 +47,6 @@ Settings_t SystemSettings = {
 		.echo_on = TTDIP_USB_SERIAL_ECHO,
 		.mux_driven_externally = TT_DIP_MUX_EXTERNALLY_DRIVEN,
 		.clock_rst_driven_externally = TT_DIP_CLOCK_AND_RESET_EXTERNALLY_DRIVEN,
-		.reset_design_on_load = TT_DIP_RESET_DESIGN_ON_LOAD,
+		.reset_design_on_load = TTDIP_NUM_CLOCKS_ON_PROJ_RESET, // TT_DIP_RESET_DESIGN_ON_LOAD
 		.debug_level = USBSERIAL_DEBUG_LEVEL
 };

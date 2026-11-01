@@ -32,15 +32,43 @@ void Driver::tick() {
 		Globals::serial()->outputPrompt();
 	}
 }
-
+//define CLOCK_DEBUG_LOOP
 bool Driver::init() {
+
+	Settings_t loaded_settings;
+
 	Platform::IC* chip = Globals::chip();
 	if (! chip->init() )
 	{
 		return false;
 	}
 
+	if (chip->flash().loadSettings(&loaded_settings)) {
+		memcpy(&SystemSettings, &loaded_settings, sizeof(Settings_t));
+	}
+
+
+
+
+#ifdef CLOCK_DEBUG_LOOP
+
+	chip->modeOutput(TTDIP_PIN_CLOCK_PIN, GPIO_Speed_50MHz);
+	for (;;) {
+		chip->writeHigh(TTDIP_PIN_CLOCK_PIN);
+		chip->delayMs(50);
+		chip->writeLow(TTDIP_PIN_CLOCK_PIN);
+		chip->delayMs(50);
+	}
+
+
+#endif
+
+
 	initExtDriveCheck();
+
+
+
+
 	chip->muxControl(!SystemSettings.mux_driven_externally);
 
 	bool factoryTestLoaded = initFactoryTestCheck();

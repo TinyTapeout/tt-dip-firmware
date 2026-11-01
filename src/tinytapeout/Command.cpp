@@ -95,17 +95,19 @@ bool Command::execute() const {
 			return false;
 		case HELP:
 			USBSerial::outputString("\r\n\r\n*****************  TinyTapeout DIP Control  ****************\r\n");
-			USBSerial::outputString(        "* read_rom()                     -- Current chip           *\r\n");
-			USBSerial::outputString(        "* select_design(DESID [, CLKHZ]) -- load design [clocking] *\r\n");
-			USBSerial::outputString(        "* set_clock_hz(HZ)               -- start clocking         *\r\n");
-			USBSerial::outputString(        "* reset_project()                -- toggle reset           *\r\n");
-			USBSerial::outputString(        "* manual_clock()                 -- clock once             *\r\n");
-			USBSerial::outputString(        "* dump_state()                   -- take a guess           *\r\n");
-			USBSerial::outputString(        "* dump_settings()                -- current settings       *\r\n");
-			USBSerial::outputString(        "* run_factory_test()             -- load + clock fact test *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_READ_SHUTTLE "()                 -- Current chip           *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_SELECT_DESIGN "(DESID [, CLKHZ]) -- load design [clocking] *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_SET_CLOCK_HZ "(HZ)               -- start clocking         *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_RESET_PROJECT "()                -- toggle reset           *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_MANUAL_CLOCK "()                 -- clock once             *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_SET_DEFAULT "(DESID [, CLKHZ])   -- set default design     *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_DUMP_STATE "()                   -- take a guess           *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_DUMP_SETTINGS "()                -- current settings       *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_START_FACTORY_TEST "()           -- load + clock fact test *\r\n");
+			USBSerial::outputString(        "* " CMDSTR_WRITE_CONFIG "()                 -- save current config    *\r\n");
 			USBSerial::outputString(        "************************************************************\r\n");
 			break;
-		case READ_ROM:
+		case READ_SHUTTLE:
 			USBSerial::outputDebug("Returning 'ROM' contents");
 			USBSerial::outputString(TT_DUMMYROM_CONTENTS);
 			break;
@@ -118,7 +120,6 @@ bool Command::execute() const {
 			break;
 
 		case DUMP_SETTINGS:
-
 			USBSerial::outputInfo("Dumping settings");
 			SENDSWAPSTR("set.check_ext=%u\r\n", SystemSettings.check_ext_drive_on_boot);
 			SENDSWAPSTR("set.def_design=%ld\r\n", (long int)SystemSettings.default_design);
@@ -129,7 +130,7 @@ bool Command::execute() const {
 			SENDSWAPSTR("set.debug_level=%u\r\n", SystemSettings.debug_level);
 			break;
 
-		case RUN_FACTORY_TEST:
+		case START_FACTORY_TEST:
 			return Globals::chip()->loadFactoryTest();
 			break;
 
@@ -169,12 +170,12 @@ bool Command::execute() const {
 
 
 		case SELECT_DESIGN:
-			OUTPUT_INFO("Select design %ld \r\n", (long int)parameters[0]);
 			if (num_params < 1) {
-				USBSerial::outputError("Need param clock rate");
+				USBSerial::outputError("Need param design idx");
 				return false;
 
 			}
+			OUTPUT_INFO("Select design %ld \r\n", (long int)parameters[0]);
 			Globals::chip()->clock().stop();
 			Globals::projectMUX()->enable(parameters[0]);
 			if (num_params < 2 || ! parameters[1]) {
@@ -182,6 +183,23 @@ bool Command::execute() const {
 			}
 			OUTPUT_INFO("Starting clock @  %ld Hz\r\n", (long int)parameters[1]);
 			return Globals::chip()->clock().start(parameters[1]);
+
+		case SET_DEFAULT_DESIGN:
+
+			if (num_params < 1) {
+				USBSerial::outputError("Need param design idx");
+				return false;
+			}
+			OUTPUT_INFO("Set default design %ld \r\n", (long int)parameters[0]);
+			SystemSettings.default_design = parameters[0];
+			SystemSettings.default_clock_rate = 0;
+
+			if (num_params > 1) {
+				SystemSettings.default_clock_rate = parameters[1];
+			}
+
+			OUTPUT_INFO("Set default clock @  %ld Hz\r\n", (long int)SystemSettings.default_clock_rate);
+			return true;
 
 
 		case RESTART:
@@ -207,9 +225,22 @@ bool Command::execute() const {
 			SystemSettings.mux_driven_externally = parameters[0] ? 1 : 0;
 			Globals::chip()->clockAndResetControl(SystemSettings.mux_driven_externally);
 			break;
+
+
+		case WRITE_CONFIG:
+			if (Globals::chip()->flash().saveSettings(&SystemSettings)) {
+				OUTPUT_INFO("Configuration saved\r\n");
+			} else {
+				OUTPUT_INFO("Could not save config??\r\n");
+			}
+			break;
+
 		default:
 			USBSerial::outputError("Unknown command type");
 			return false;
+
+
+
 		}
 
 
@@ -224,6 +255,9 @@ void Command::extractParameters(char * bytes, uint8_t len) {
 		num_required_params = 1;
 		break;
 	case SELECT_DESIGN:
+		num_required_params = 1;
+		break;
+	case SET_DEFAULT_DESIGN:
 		num_required_params = 1;
 		break;
 	default:
@@ -279,12 +313,14 @@ void Command::dump() const {
 		CommandStringMapping(Command::HELP, "Help"),
 		CommandStringMapping(Command::DUMP_STATE, "Dump State"),
 		CommandStringMapping(Command::SELECT_DESIGN, "Design Selection"),
+		CommandStringMapping(Command::SET_DEFAULT_DESIGN, "Select Default Design"),
 		CommandStringMapping(Command::SET_CLOCK_HZ, "Set Clock Rate"),
-		CommandStringMapping(Command::RUN_FACTORY_TEST, "Factory Test"),
+		CommandStringMapping(Command::START_FACTORY_TEST, "Factory Test"),
 		CommandStringMapping(Command::RESET_PROJECT, "Project Reset"),
 		CommandStringMapping(Command::MANUAL_CLOCK, "Manual Clocking"),
-		CommandStringMapping(Command::READ_ROM, "Read ROM"),
+		CommandStringMapping(Command::READ_SHUTTLE, "Report Shuttle"),
 		CommandStringMapping(Command::DUMP_SETTINGS, "Dump Settings"),
+		CommandStringMapping(Command::WRITE_CONFIG, "Save settings"),
 		CommandStringMapping(Command::ABOUT, "About"),
 		CommandStringMapping(Command::RESTART, "Restart/init"),
 		CommandStringMapping(Command::NA, NULL),

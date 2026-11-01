@@ -18,6 +18,8 @@
 #ifdef DESKTOP_DEBUG
 #include <stdlib.h>
 #include <time.h>
+#else
+#include "ch32fun.h"
 #endif
 
 

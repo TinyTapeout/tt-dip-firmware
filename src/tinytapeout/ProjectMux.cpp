@@ -43,7 +43,7 @@ void ProjectMux::enable(DesignID id) {
 	if (SystemSettings.reset_design_on_load) {
 		USBSerial::outputDebug("Auto project reset on enable");
 		Globals::chip()->projectReset(true);
-		Globals::chip()->manualClock(TTDIP_NUM_CLOCKS_ON_PROJ_RESET);
+		Globals::chip()->manualClock(SystemSettings.reset_design_on_load);
 	}
 	Globals::chip()->projectReset(false);
 	selected_design = id;

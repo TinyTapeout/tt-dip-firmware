@@ -25,13 +25,17 @@ public:
 	typedef enum cmdtype {
 		NA=0,
 		HELP,
-		READ_ROM,
+		READ_SHUTTLE,
 		DUMP_STATE,
 		SELECT_DESIGN,
+		SET_DEFAULT_DESIGN,
+
 		SET_CLOCK_HZ,
-		RUN_FACTORY_TEST,
+		START_FACTORY_TEST,
 		RESET_PROJECT,
 		MANUAL_CLOCK,
+		WRITE_CONFIG,
+
 
 		DUMP_SETTINGS,
 		SET_SYS_MUX_EXT,
@@ -66,6 +70,21 @@ typedef struct commandstrmap {
 	}
 
 } CommandStringMapping;
+
+#define CMDSTR_READ_SHUTTLE			"read_shuttle"
+#define CMDSTR_SELECT_DESIGN		"select_design"
+#define CMDSTR_SET_DEFAULT			"set_default"
+#define CMDSTR_SET_CLOCK_HZ			"set_clock_hz"
+#define CMDSTR_START_FACTORY_TEST	"start_factory_test"
+#define CMDSTR_RESET_PROJECT		"reset_project"
+#define CMDSTR_MANUAL_CLOCK			"manual_clock"
+#define CMDSTR_DUMP_SETTINGS		"dump_settings"
+#define CMDSTR_DUMP_STATE			"dump_state"
+#define CMDSTR_SET_SYS_MUX_EXT		"set_mux_ext"
+#define CMDSTR_SET_SYS_CLK_EXT		"set_clk_ext"
+#define CMDSTR_ABOUT				"about"
+#define CMDSTR_RESTART				"restart"
+#define CMDSTR_WRITE_CONFIG			"write_config"
 
 
 } /* namespace TinyTapeout */

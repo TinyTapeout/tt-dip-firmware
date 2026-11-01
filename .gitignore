@@ -38,6 +38,10 @@
 *.exe
 *.out
 *.app
+*.elf
+*.hex
+*.lst
+*.map
 
 # Build directories
 build/

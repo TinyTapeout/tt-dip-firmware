@@ -22,7 +22,7 @@
  * this project will be loaded on startup.
  *
  * If TT_DIP_DEFAULT_CLOCK_HZ is also non-zero, it will
- * be clocked as well (if TT_DIP_RESET_DESIGN_ON_LOAD)
+ * be clocked as well
  *
  * Note: only works according to whether you've set or not
  * the external drive for MUX/CLOCK (see below
@@ -36,11 +36,12 @@
 
 
 /*
- * TT_DIP_RESET_DESIGN_ON_LOAD
+ * TTDIP_NUM_CLOCKS_ON_PROJ_RESET
  * When non-zero, will reset projects after selecting
- * them with the MUX.
+ * them with the MUX, clocking it TTDIP_NUM_CLOCKS_ON_PROJ_RESET
+ * times in reset.
  */
-#define TT_DIP_RESET_DESIGN_ON_LOAD		1
+#define TTDIP_NUM_CLOCKS_ON_PROJ_RESET		5
 
 
 

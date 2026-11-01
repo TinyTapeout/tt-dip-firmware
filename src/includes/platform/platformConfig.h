@@ -74,4 +74,25 @@
 #define TTDIP_PIN_CLOCK_PORTPIN		5
 #endif
 
+/* The CH32X035 has 62k of flash.
+ * We want a spot to stash non-volatile settings in there, so 1k at the end
+ * is a good spot.
+ *
+ * Ideally, we'd edit the ./lib/ch32fun/ch32fun/ch32fun.ld to change
+ *   FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 62K
+ * to
+ *   FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 61K
+ * to make sure this is never occupied--but that means maintaining a fork
+ * of ch32fun, ugh.
+ *
+ * So, code is using less than half of that at this stage... just going
+ * to live dangerously and assume it's clear.
+ *
+ */
+#define TTDIP_CONFIGFLASH_STORE_BASE   0x0800F400u   // = 0x08000000 + 61K
+#define TTDIP_CONFIGFLASH_STORE_SIZE   1024u         // bytes reserved (16 pages here)
+
+
+
+
 #endif /* SRC_INCLUDES_PLATFORM_PLATFORMCONFIG_H_ */

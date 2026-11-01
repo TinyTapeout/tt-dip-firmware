@@ -10,6 +10,7 @@
 #define SRC_INCLUDES_PLATFORM_IC_H_
 
 #include "Clock.h"
+#include "Flash.h"
 #include "../settings.h"
 namespace Platform {
 
@@ -21,6 +22,7 @@ public:
 	void muxControl(bool enable);
 
 	Clock & clock() { return _clk;}
+	Flash & flash() { return _flsh;}
 
 	void projectReset(bool inreset);
 	ClockRateHz loadFactoryTest();
@@ -38,6 +40,7 @@ public:
 
 private:
 	Clock _clk;
+	Flash _flsh;
 };
 
 } /* namespace Platform */

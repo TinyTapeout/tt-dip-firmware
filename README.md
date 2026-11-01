@@ -37,11 +37,34 @@ See below for information on building new firmware.
 
 You may also set things up to automatically select a particular project on the ASIC, optionally clocking it from the on-board MCU.  In this way, the breakout acts as a specific project right from power-up.
 
-To enable this, you'll need to edit [projectselect.h](src/projectselect.h) to set the design ID (and, optionally, the rate at which to clock it, in Hz), e.g.
+### Using TUI
+You can do this using a serial connection over USB, through the TUI, as shown here:
+
+
+![Set Default Project](images/TUI_default_project.png)
+
+In this case, the default was project 42 and it was changed using to design 333 with a requested clock rate of 9999Hz using
+
+```
+set_default(333, 9999)
+```
+
+Then the configuration is saved using
+
+```
+write_config()
+```
+
+This saves the entire [Settings_t struct](src/includes/settings.h#L33) as it currently to non-volatile flash, which is reloaded on each reboot.
+
+### Hard-coded
+To enable a specific default design in the firmware as installed, you'll need to edit [projectselect.h](src/projectselect.h) to set the design ID (and, optionally, the rate at which to clock it, in Hz), e.g.
+
 
 ``` 
 #define TT_DIP_DEFAULT_DESIGN_ID		42
 #define TT_DIP_DEFAULT_CLOCK_HZ		25000
+
 ```
 
 To auto-load project 42 and clock it at 25kHz.  You'll have to build new firmware, see the instructions on that below.
@@ -72,7 +95,7 @@ By default, if you've configured `TT_DIP_DEFAULT_DESIGN_ID`, that project will b
 
 ## TUI
 
-A serial port is available through the USB-C connector.
+As shown with the auto-selected design, a serial port is available through the USB-C connector.
 
 ![TUI](images/TUI.png)
 
@@ -83,6 +106,8 @@ This allows you to select designs, set the clock rate, etc.
 In addition, this should allow control through the [Tiny Tapeout commander](https://commander.tinytapeout.com/) interface, right in the browser.
 
 ![Commander](images/commander.png)
+
+(This functionality has yet to be implemented)
 
 
 # New firmware
