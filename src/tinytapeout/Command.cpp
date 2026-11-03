@@ -84,34 +84,87 @@ Command::Command(Type tp) : cmd_type(tp), num_params(0) {
 
 
 #define TOSWAPSTR(...) snprintf(swapstr, 63, __VA_ARGS__)
-#define SENDSWAPSTR(...) TOSWAPSTR(__VA_ARGS__); USBSerial::outputString(swapstr)
+#define SENDSWAPSTR(...) TOSWAPSTR(__VA_ARGS__); OUTPUT_INFO(swapstr)
 
 bool Command::execute() const {
 	char swapstr[64];
-
+	ClockRateHz effective_rate;
 	switch (cmd_type) {
 		case NA:
 			USBSerial::outputError("Invalid command");
 			return false;
 		case HELP:
-			USBSerial::outputString("\r\n\r\n*****************  TinyTapeout DIP Control  ****************\r\n");
-			USBSerial::outputString(        "* " CMDSTR_READ_SHUTTLE "()                 -- Current chip           *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_SELECT_DESIGN "(DESID [, CLKHZ]) -- load design [clocking] *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_SET_CLOCK_HZ "(HZ)               -- start clocking         *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_RESET_PROJECT "()                -- toggle reset           *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_MANUAL_CLOCK "()                 -- clock once             *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_SET_DEFAULT "(DESID [, CLKHZ])   -- set default design     *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_DUMP_STATE "()                   -- take a guess           *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_DUMP_SETTINGS "()                -- current settings       *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_START_FACTORY_TEST "()           -- load + clock fact test *\r\n");
-			USBSerial::outputString(        "* " CMDSTR_WRITE_CONFIG "()                 -- save current config    *\r\n");
-			USBSerial::outputString(        "************************************************************\r\n");
+			USBSerial::outputString("\r\n\r\n");
+			USBSerial::outputString("******************  TinyTapeout DIP Control  ****************\r\n");
+			USBSerial::outputString("* " CMDSTR_READ_SHUTTLE "()                 -- Current chip            *\r\n");
+			USBSerial::outputString("* " CMDSTR_SELECT_DESIGN "(DESID [, CLKHZ]) -- load design [clocking]  *\r\n");
+			USBSerial::outputString("* " CMDSTR_SET_CLOCK_HZ "(HZ)               -- start clocking          *\r\n");
+			USBSerial::outputString("* " CMDSTR_RESET_PROJECT "()                -- toggle reset            *\r\n");
+			USBSerial::outputString("* " CMDSTR_MANUAL_CLOCK "()                 -- clock once              *\r\n");
+			USBSerial::outputString("* " CMDSTR_START_FACTORY_TEST "()           -- load + clock fact test  *\r\n");
+			USBSerial::outputString("* "         "                 --configuration--                        *\r\n");
+			USBSerial::outputString("* " CMDSTR_SET_DEFAULT "(DESID [, CLKHZ])   -- set default design      *\r\n");
+			USBSerial::outputString("* " CMDSTR_RESET_ON_LOAD "(NUM_CLOCKS)      -- reset on load and clock *\r\n");
+			USBSerial::outputString("* " CMDSTR_CHECK_EXT_DRIVE "(ON)            -- auto-check for ext drive*\r\n");
+			USBSerial::outputString("* " CMDSTR_DEBUG_LEVEL "(LEV)               -- debug output level [0-4]*\r\n");
+			USBSerial::outputString("* " CMDSTR_WRITE_CONFIG "()                 -- save current config     *\r\n");
+			USBSerial::outputString("* "         "                    --state--                             *\r\n");
+			USBSerial::outputString("* " CMDSTR_DUMP_STATE "()                   -- take a guess            *\r\n");
+			USBSerial::outputString("* " CMDSTR_DUMP_SETTINGS "()                -- current settings        *\r\n");
+			USBSerial::outputString("*************************************************************\r\n\r\n");
 			break;
 		case READ_SHUTTLE:
 			USBSerial::outputDebug("Returning 'ROM' contents");
 			USBSerial::outputString(TT_DUMMYROM_CONTENTS);
 			break;
 
+		case CHECK_EXT_DRIVE:
+			if (num_params < 1) {
+				USBSerial::outputError("Need param ON (0 or 1)");
+				return false;
+			}
+			Globals::chip()->clock().stop();
+			SystemSettings.check_ext_drive_on_boot = parameters[0];
+			if (parameters[0]) {
+				USBSerial::outputInfo("Will check for external drivers on boot");
+			} else {
+				USBSerial::outputInfo("No check for external drivers on powerup");
+			}
+			break;
+		case RESET_ON_LOAD:
+			if (num_params < 1) {
+				USBSerial::outputError("Need param NUM_CLOCKS");
+				return false;
+			}
+
+			if (parameters[0] > 255) {
+				USBSerial::outputError("NUM_CLOCKS must be <= 255");
+				return false;
+			}
+
+			SystemSettings.reset_design_on_load = parameters[0];
+			if (SystemSettings.reset_design_on_load) {
+				SENDSWAPSTR("Reset on load with %ld clocks\r\n",
+						(long int)SystemSettings.reset_design_on_load);
+			} else {
+				USBSerial::outputInfo("No reset on project load");
+			}
+			break;
+
+
+		case DEBUG_LEVEL:
+			if (num_params < 1) {
+				USBSerial::outputError("Need param LEVEL");
+				return false;
+			}
+
+			if (parameters[0] > 4) {
+				USBSerial::outputError("LEVEL must be 0-4");
+				return false;
+			}
+			SystemSettings.debug_level = parameters[0] ;
+			SENDSWAPSTR("Debug level now %ld\r\n", (long int)SystemSettings.debug_level);
+			break;
 
 		case DUMP_STATE:
 			USBSerial::outputInfo("Dumping state");
@@ -138,6 +191,12 @@ bool Command::execute() const {
 		case RESET_PROJECT:
 			USBSerial::outputInfo("Project Reset");
 			Globals::chip()->writeLow(TTDIP_PIN_PROJECT_RESET);
+			if (SystemSettings.reset_design_on_load && ! SystemSettings.clock_rst_driven_externally) {
+				if (! Globals::chip()->clock().rate()) {
+					USBSerial::outputDebug("manual clocking in reset");
+					Globals::chip()->manualClock(SystemSettings.reset_design_on_load);
+				}
+			}
 			Globals::chip()->delayMs(10);
 			Globals::chip()->writeHigh(TTDIP_PIN_PROJECT_RESET);
 			break;
@@ -146,11 +205,7 @@ bool Command::execute() const {
 		case MANUAL_CLOCK:
 			USBSerial::outputInfo("Manual clocking");
 			Globals::chip()->clock().stop();
-			Globals::chip()->writeLow(TTDIP_PIN_CLOCK_PIN);
-			Globals::chip()->delayMs(10);
-			Globals::chip()->writeHigh(TTDIP_PIN_CLOCK_PIN);
-			Globals::chip()->delayMs(10);
-			Globals::chip()->writeLow(TTDIP_PIN_CLOCK_PIN);
+			Globals::chip()->manualClock();
 			break;
 
 
@@ -160,6 +215,11 @@ bool Command::execute() const {
 				return false;
 			}
 			Globals::chip()->clock().stop();
+
+			if (SystemSettings.clock_rst_driven_externally) {
+				USBSerial::outputError("Clock driver externally, can't start");
+				return false;
+			}
 
 			if (parameters[0]) {
 				OUTPUT_INFO("Starting clock @ %ld Hz\r\n", (long int)parameters[0]);
@@ -181,9 +241,15 @@ bool Command::execute() const {
 			if (num_params < 2 || ! parameters[1]) {
 				return true;
 			}
-			OUTPUT_INFO("Starting clock @  %ld Hz\r\n", (long int)parameters[1]);
-			return Globals::chip()->clock().start(parameters[1]);
+			OUTPUT_INFO("Attempting clock @  %ld Hz\r\n", (long int)parameters[1]);
+			effective_rate =  Globals::chip()->clock().start(parameters[1]);
+			if (! effective_rate ) {
+				USBSerial::outputError("Could not start clocking");
+				return false;
+			}
 
+			OUTPUT_INFO("Clock @  %ld Hz\r\n", (long int)effective_rate);
+			return true;
 		case SET_DEFAULT_DESIGN:
 
 			if (num_params < 1) {
@@ -229,9 +295,9 @@ bool Command::execute() const {
 
 		case WRITE_CONFIG:
 			if (Globals::chip()->flash().saveSettings(&SystemSettings)) {
-				OUTPUT_INFO("Configuration saved\r\n");
+				USBSerial::outputInfo("Configuration saved");
 			} else {
-				OUTPUT_INFO("Could not save config??\r\n");
+				USBSerial::outputInfo("Could not save config??");
 			}
 			break;
 
@@ -252,12 +318,20 @@ void Command::extractParameters(char * bytes, uint8_t len) {
 	uint8_t num_required_params = 0;
 	switch (cmd_type) {
 	case SET_CLOCK_HZ:
-		num_required_params = 1;
-		break;
+		/* fall-through */
 	case SELECT_DESIGN:
-		num_required_params = 1;
-		break;
+		/* fall-through */
 	case SET_DEFAULT_DESIGN:
+		/* fall-through */
+	case SET_SYS_MUX_EXT:
+		/* fall-through */
+	case SET_SYS_CLK_EXT:
+		/* fall-through */
+	case CHECK_EXT_DRIVE:
+		/* fall-through */
+	case RESET_ON_LOAD:
+		/* fall-through */
+	case DEBUG_LEVEL:
 		num_required_params = 1;
 		break;
 	default:

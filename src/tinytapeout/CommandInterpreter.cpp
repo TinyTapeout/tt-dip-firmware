@@ -75,6 +75,10 @@ static CommandStringMapping CmdStringMatchMap[] = {
 			CommandStringMapping(Command::RESTART, CMDSTR_RESTART),
 			CommandStringMapping(Command::SET_SYS_MUX_EXT, CMDSTR_SET_SYS_MUX_EXT),
 			CommandStringMapping(Command::SET_SYS_CLK_EXT, CMDSTR_SET_SYS_CLK_EXT),
+
+			CommandStringMapping(Command::CHECK_EXT_DRIVE, CMDSTR_CHECK_EXT_DRIVE),
+			CommandStringMapping(Command::RESET_ON_LOAD, CMDSTR_RESET_ON_LOAD),
+			CommandStringMapping(Command::DEBUG_LEVEL, CMDSTR_DEBUG_LEVEL),
 			CommandStringMapping(Command::WRITE_CONFIG, CMDSTR_WRITE_CONFIG),
 
 			CommandStringMapping(Command::NA, NULL),

@@ -33,6 +33,18 @@ typedef struct {
 _Static_assert(NUM_SLOTS >= 2, "Need at least 2 slots for power-fail safety");
 _Static_assert((TTDIP_CONFIGFLASH_STORE_BASE % PAGE_SIZE) == 0, "TTDIP_CONFIGFLASH_STORE_BASE must be page aligned");
 
+
+// ch32fun defines either FLASH_CTLR_BUF_LOAD or FLASH_CTLR_BUFLOAD
+// so we'll just try both for when we need this thing
+#ifdef FLASH_CTLR_BUF_LOAD
+#define FBUFLOAD FLASH_CTLR_BUF_LOAD
+#elif defined(FLASH_CTLR_BUFLOAD)
+#define FBUFLOAD FLASH_CTLR_BUFLOAD
+#else
+#define FBUFLOAD 0
+#endif
+
+
 // CRC32 (bitwise, small and slow)
 static uint32_t crc32_update(uint32_t crc, const void *data, size_t len)
 {
@@ -54,7 +66,6 @@ static uint32_t record_crc(uint32_t seq, const void *payload)
 }
 
 
-// ---- Low-level flash ----------------------------------------------------
 static void flash_unlock(void)
 {
     FLASH->KEYR     = FLASH_KEY1;
@@ -86,13 +97,6 @@ static void flash_erase_page(uint32_t addr)
     flash_wait();
     FLASH->CTLR = 0;
 }
-#ifdef FLASH_CTLR_BUF_LOAD
-#define FBUFLOAD FLASH_CTLR_BUF_LOAD
-#elif defined(FLASH_CTLR_BUFLOAD)
-#define FBUFLOAD FLASH_CTLR_BUFLOAD
-#else
-#define FBUFLOAD 0
-#endif
 static void flash_program_page(uint32_t addr, const uint32_t *src)
 {
     volatile uint32_t *dst = (volatile uint32_t *)addr;
@@ -115,7 +119,6 @@ static void flash_program_page(uint32_t addr, const uint32_t *src)
     FLASH->CTLR = 0;
 }
 
-// ---- Slot handling ------------------------------------------------------
 static const uint8_t *slot_ptr(unsigned i)
 {
     return (const uint8_t *)(TTDIP_CONFIGFLASH_STORE_BASE + i * SLOT_SIZE);
@@ -147,11 +150,6 @@ static bool find_latest(unsigned *idx, uint32_t *seq)
     return found;
 }
 
-
-
-
-
-
 Flash::Flash() {
 }
 
@@ -162,6 +160,7 @@ bool Flash::loadSettings(Settings_t * into) {
     memcpy(into, slot_ptr(idx) + sizeof(RecHdr), sizeof(Settings_t));
     return true;
 }
+
 bool Flash::saveSettings(Settings_t * sets_to_save) {
 
     unsigned cur = 0; uint32_t seq = 0;

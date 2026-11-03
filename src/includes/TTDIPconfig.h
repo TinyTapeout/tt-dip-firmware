@@ -21,7 +21,7 @@
 #endif
 
 
-#define TTDIP_FIRMWARE_VERSION		"0.9.6"
+#define TTDIP_FIRMWARE_VERSION		"0.9.8"
 
 
 #define TT_DUMMYROM_REPO	"TinyTapeout/tinytapeout-gf-0p2"
