@@ -321,6 +321,30 @@ set.auto_reset_proj=123
 set.debug_level=3
 ```
 
+### write_config()
+
+Write the state of the system settings to non-volatile memory (the last k of flash, in fact).
+
+```
+>>> write_config()
+INFO: Configuration saved
+```
+
+
+### restart()
+
+Warm-boot the chip.  Lets you actually see the auto-load project and any other events.
+
+```
+>>> restart()
+INFO: Restarting...
+INFO: Loading default project
+Enable project 333
+INFO: Clocking default project
+Clocking at 10000 Hz
+```
+
+
 # Development
 
 Some notes if you want to modify or extend the firmware.
