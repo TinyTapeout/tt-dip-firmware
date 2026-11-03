@@ -10,6 +10,15 @@ It offers 2 modes:
   2) Auto-configured to act as a breakout for a selected project
   
 ![DIP Pinout](images/tt-dip-pinout.png)
+
+# Configuration
+
+In general, there are two ways to configure the firmware:
+
+  1) Using the Terminal UI (TUI), over USB serial and writing the config; or
+  2) Using defines and rebuilding, useful in setting defaults when firmware is burned
+
+
   
 ## Multi-project ASIC
 
@@ -133,10 +142,184 @@ This assumes your user can access the USB device that shows up.  Under Linux, I 
 
 ```
 SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="55e0", GROUP="plugdev", OWNER:="myuser", SYMLINK+="wchlink-%k", TAG+="uaccess"
+
 ```
 
 Even so, there are occasions where the process fails to complete.  meh.  Recipe so far is just to unplug and try again.
 
+
+# TUI API
+
+The terminal interface allows humans or programs to control and configure the firmware.  Configuration changes are held in RAM and only made permanent by calling `write_config()`.
+
+The serial interface is simple, doesn't support history or anything fancy like backspace, hah.  However, it will let you abbreviate by matching the shortest string you enter in cases where no parameters are required, e.g. `write` will be equivalent to entering `write_config()`.
+
+The interface currently supports the following functions
+
+
+
+### read_shuttle()
+Provides information on the on-board ASIC and firmware, e.g.
+
+```
+commit=deadbeef01
+repo=TinyTapeout/tinytapeout-gf-0p2
+shuttle=ttgf0p2
+board=dip
+dipfw=0.9.6
+```
+
+### select_design(DESIGN_ID, [CLOCK_HZ])
+
+Assuming the firmware is permitted to do so, will select design using MUX and clock at rate CLOCK_HZ if specified
+
+```
+>>> select_design(3)
+Select design 3 
+Enable project 3
+>>>
+>>> select_design(12, 4000)
+Select design 12 
+Enable project 12
+Starting clock @  4000 Hz
+Clocking at 4000 Hz
+```
+
+The firmware may *not* be "allowed" to select designs and/or clock depending on whether the MUX or CLK/RST are found (using auto-detect) or configured as driven externally.
+
+This would lead to error messages such as
+
+```
+>>> select_design(12, 4000)
+Select design 12 
+Enable project 12
+INFO: MUX can't enable -- driven externally
+Attempting clock @  4000 Hz
+ERROR: Could not start clocking
+```
+
+### set_clock_hz(HZ)
+
+Toggle the clock line at HZ, assuming CLK isn't driven externally and the PWM can handle this rate.  Value may be modified or capped.
+
+```
+>>> set_clock_hz(123456)
+Starting clock @ 123456 Hz
+Clocking at 123711 Hz
+>>> set_clock_hz(100000000)
+Starting clock @ 100000000 Hz
+Set to MAX clock rate 24000000Hz
+Clocking at 24000000 Hz
+>>> 
+```
+
+A value of 0 Hz stops clocking.
+
+```
+>>> set_clock_hz(0)
+INFO: Stopped clocking
+>>> 
+```
+
+### reset_project()
+
+Puts the project in reset, clocks a bit (if auto-clocking or reset_design_on_load set), and takes out of reset.
+
+### manual_clock()
+
+Stops any auto-clocking, if set, and toggles clock line once assuming no external driver.
+
+### start_factory_test()
+
+Loads and clocks factory test design.
+
+
+### set_default(DESIGN_ID, [CLOCK_HZ])
+
+Works the same as `select_design` but sets the design auto-loaded (and clocked, if set) on power-up.
+
+### check_ext_drive(ON)
+
+Enables/disables the **Bootup Autodetection** described above.
+
+```
+>>> check_ext_drive(0)
+INFO: No check for external drivers on powerup
+>>> check_ext_drive(1)
+INFO: Will check for external drivers on boot
+>>> 
+```
+
+### reset_on_load(NUM_CLOCKS)
+
+Specifies whether to auto-reset projects on design load, and how many clocks to send out during reset.
+
+```
+>>> reset_on_load(15)
+Reset on load with 15 clocks
+>>> 
+>>> reset_on_load(0)
+No reset on project load
+```
+
+
+### set_mux_ext(DRIVEN)
+
+Force the value of MUX externally driven (0 or 1)
+
+```
+>>> set_mux_ext(0)
+Set external MUX drive false 
+>>> set_mux_ext(1)
+Set external MUX drive true 
+>>> 
+```
+
+
+### set_clk_ext(DRIVEN)
+
+Force the value of project CLK/RESET lines externally driven (0 or 1)
+
+```
+>>> set_clk_ext(0)
+Set external clocking false 
+>>> set_clk_ext(1)
+Set external clocking true 
+```
+
+### debug_level(LEVEL)
+
+Sets level of verbosity (0 being critical and 4 is debug).
+
+```
+>>> debug_level(3)
+Debug level now 3
+```
+
+
+### settings and state
+
+Issuing `dump_state()` will output design and clocking state in a format suitable for commander.
+
+The `dump_settings()` is information related to the system settings which are preserved with `write_config()`.
+
+```
+>>> dump_state()
+INFO: Dumping state
+tt.design=333
+tt.subtile=-1
+tt.clk_freq=0
+>>>
+>>> dump_settings()
+INFO: Dumping settings
+set.check_ext=1
+set.def_design=333
+set.def_clk=9999
+set.mux_ext=0
+set.clk_ext=1
+set.auto_reset_proj=123
+set.debug_level=3
+```
 
 # Development
 
@@ -176,7 +359,8 @@ dump_settings()
 
 ## Debug Output
 
-You'll find the code strewn with calls to `USBSerial::outputInfo()`, `USBSerial::outputDebug()` etc.  This output will go to the terminal according to the level set by the `USBSERIAL_DEBUG_LEVEL` (default set in [TTDIPconfig.h](src/includes/TTDIPconfig.h), but may be overidden during build as it is in [test.mk](src/test.mk#L7)).
+You'll find the code strewn with calls to `USBSerial::outputInfo()`, `USBSerial::outputDebug()` etc.  This output will go to the terminal according to the level set by the `USBSERIAL_DEBUG_LEVEL` (default set in [TTDIPconfig.h](src/includes/TTDIPconfig.h), but may be overidden during build as it is in [test.mk](src/test.mk#L7)) or over the TUI using `debug_level(LEVEL)`.
+
 
 
 # Copyright and License
