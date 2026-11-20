@@ -281,7 +281,7 @@ bool Command::execute() const {
 			OUTPUT_INFO("Set external clocking %s \r\n", (parameters[0] ? "true" : "false"));
 
 			SystemSettings.clock_rst_driven_externally = parameters[0] ? 1 : 0;
-			Globals::chip()->clockAndResetControl(SystemSettings.clock_rst_driven_externally);
+			Globals::chip()->clockAndResetControl(!SystemSettings.clock_rst_driven_externally);
 			break;
 
 
@@ -289,7 +289,7 @@ bool Command::execute() const {
 			OUTPUT_INFO("Set external MUX drive %s \r\n", (parameters[0] ? "true" : "false"));
 
 			SystemSettings.mux_driven_externally = parameters[0] ? 1 : 0;
-			Globals::chip()->clockAndResetControl(SystemSettings.mux_driven_externally);
+			Globals::chip()->muxControl(!SystemSettings.mux_driven_externally);
 			break;
 
 
