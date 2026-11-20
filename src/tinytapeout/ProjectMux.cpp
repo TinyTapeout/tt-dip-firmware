@@ -34,9 +34,15 @@ void ProjectMux::reset() {
 void ProjectMux::enable(DesignID id) {
 	OUTPUT_INFO("Enable project %d\r\n", id);
 	if (SystemSettings.mux_driven_externally) {
-		USBSerial::outputInfo("MUX can't enable -- driven externally");
+		USBSerial::outputError("MUX can't enable -- driven externally");
 		return;
 	}
+
+	if (id > TTDIP_DESIGN_ID_MAX_VALID) {
+		USBSerial::outputError("Design ID out of bounds");
+		return;
+	}
+
 	disable();
 	reset_and_clock_mux(id);
 
@@ -52,7 +58,7 @@ void ProjectMux::enable(DesignID id) {
 
 void ProjectMux::disable() {
 	if (SystemSettings.mux_driven_externally) {
-		USBSerial::outputInfo("MUX can't disable -- driven externally");
+		USBSerial::outputError("MUX can't disable -- driven externally");
 		return;
 	}
 	reset_and_clock_mux(0);
