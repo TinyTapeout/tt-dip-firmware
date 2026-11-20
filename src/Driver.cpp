@@ -73,6 +73,7 @@ bool Driver::init() {
 
 	chip->muxControl(!SystemSettings.mux_driven_externally);
 
+
 	bool factoryTestLoaded = initFactoryTestCheck();
 
 	if (factoryTestLoaded) {
@@ -150,10 +151,19 @@ void Driver::initExtDriveCheck() {
 #endif
 
 bool Driver::initFactoryTestCheck() {
+
+	if (! SystemSettings.check_reset_factory_test_on_boot) {
+
+		return false;
+	}
+
+
 	if (SystemSettings.mux_driven_externally || SystemSettings.clock_rst_driven_externally) {
 		USBSerial::outputDebug("Can't load fact test: MUX/CLK ext");
 		return false;
 	}
+
+
 	Platform::IC* chip = Globals::chip();
 	chip->modeInputPull(TTDIP_PIN_PROJECT_RESET, true);
 	Delay_Ms(TTDIP_POWERON_SETTLE_MS);
