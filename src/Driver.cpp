@@ -47,6 +47,10 @@ bool Driver::init() {
 
 	if (chip->flash().loadSettings(&loaded_settings)) {
 		memcpy(&SystemSettings, &loaded_settings, sizeof(Settings_t));
+	} else {
+		USBSerial::outputInfo("Settings never saved, storing defaults");
+		chip->flash().saveSettings(&SystemSettings);
+
 	}
 
 
@@ -153,7 +157,6 @@ void Driver::initExtDriveCheck() {
 bool Driver::initFactoryTestCheck() {
 
 	if (! SystemSettings.check_reset_factory_test_on_boot) {
-
 		return false;
 	}
 
