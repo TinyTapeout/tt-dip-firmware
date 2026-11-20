@@ -43,6 +43,8 @@ bool Driver::init() {
 		return false;
 	}
 
+	chip->clock().stop(); // make sure clock is stopped (may be here from restart())
+
 	if (chip->flash().loadSettings(&loaded_settings)) {
 		memcpy(&SystemSettings, &loaded_settings, sizeof(Settings_t));
 	}
