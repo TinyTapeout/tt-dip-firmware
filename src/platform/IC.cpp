@@ -66,12 +66,19 @@ void IC::manualClock(uint16_t times, uint16_t delay_millis) {
 		TinyTapeout::USBSerial::outputError("Can't manual clock -- driven externally");
 		return ;
 	}
+
+	// ensure we can actually write to this pin
+	modeOutput(TTDIP_PIN_CLOCK_PIN, GPIO_Speed_50MHz);
+
 	for (uint16_t i=0; i<times; i++) {
 		writeLow(TTDIP_PIN_CLOCK_PIN);
 		delayMs(delay_millis);
 		writeHigh(TTDIP_PIN_CLOCK_PIN);
 		delayMs(delay_millis);
 	}
+	// finish low
+	writeLow(TTDIP_PIN_CLOCK_PIN);
+
 }
 
 

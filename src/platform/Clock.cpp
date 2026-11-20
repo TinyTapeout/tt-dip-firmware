@@ -263,6 +263,12 @@ ClockRateHz Clock::start(ClockRateHz hz)
 }
 void Clock::stop(void)
 {
+#ifdef TTDIP_CLOCK_PULLUP_ENABLE
+	TinyTapeout::Globals::chip()->modeInputPull(TTDIP_PIN_CLOCK_PIN, true);
+#else
+	TinyTapeout::Globals::chip()->modeInput(TTDIP_PIN_CLOCK_PIN);
+#endif
+
 	if (!clock_rate_hz) {
 		// DEBUG_CLOCK_OUT("Clock not running\r\n");
 		return;
@@ -273,11 +279,6 @@ void Clock::stop(void)
 	Timer_Interrupt_Stop();
 #endif
 
-#ifdef TTDIP_CLOCK_PULLUP_ENABLE
-	TinyTapeout::Globals::chip()->modeInputPull(TTDIP_PIN_CLOCK_PIN, true);
-#else
-	TinyTapeout::Globals::chip()->modeInput(TTDIP_PIN_CLOCK_PIN);
-#endif
     clock_rate_hz = 0;
 }
 
