@@ -15,8 +15,9 @@ ADDITIONAL_C_FILES:=lib/ch32fun/extralibs/fsusb.c \
 	platform/IC.cpp \
 	platform/Flash.cpp
 
-# Bare-metal C++: no thread-safe static guards, exceptions or RTTI
-EXTRA_CFLAGS+=-fno-threadsafe-statics -fno-exceptions -fno-rtti
+# C++: run global constructors at startup (ch32fun CPLUSPLUS); no thread-safe
+# static guards, exceptions or RTTI
+EXTRA_CFLAGS+=-DCPLUSPLUS -fno-threadsafe-statics -fno-exceptions -fno-rtti
 
 include lib/ch32fun/ch32fun/ch32fun.mk
 
