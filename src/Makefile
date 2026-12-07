@@ -17,8 +17,7 @@ ADDITIONAL_C_FILES:=lib/ch32fun/extralibs/fsusb.c \
 
 # C++: run global constructors at startup (ch32fun CPLUSPLUS); no thread-safe
 # static guards, exceptions or RTTI
-EXTRA_CFLAGS+=-DCPLUSPLUS -fno-threadsafe-statics -fno-exceptions -fno-rtti
-
+EXTRA_CFLAGS+=-DCPLUSPLUS -fno-builtin-printf -fno-threadsafe-statics -fno-exceptions -fno-rtti
 include lib/ch32fun/ch32fun/ch32fun.mk
 
 flash : cv_flash
