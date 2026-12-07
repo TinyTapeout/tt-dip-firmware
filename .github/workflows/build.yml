@@ -1,0 +1,105 @@
+name: Build firmware
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    outputs:
+      name: ${{ steps.out.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Determine version name
+        id: version
+        run: |
+          FW_VERSION=$(sed -n 's/^#define[[:space:]]*TTDIP_FIRMWARE_VERSION[[:space:]]*"\(.*\)".*/\1/p' src/includes/TTDIPconfig.h)
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if [[ "$VERSION" != "$FW_VERSION" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match TTDIP_FIRMWARE_VERSION \"$FW_VERSION\" in src/includes/TTDIPconfig.h"
+              exit 1
+            fi
+          else
+            VERSION="${FW_VERSION}-dev-${GITHUB_SHA::8}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Using version: $VERSION"
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get -yqq purge man-db || true
+          sudo apt-get install -y --no-install-recommends \
+            build-essential make libnewlib-dev gcc-riscv64-unknown-elf
+
+      - name: Build firmware
+        working-directory: src
+        run: make build
+
+      - name: Collect binaries
+        id: out
+        run: |
+          NAME=tinytapeout_dip-${{ steps.version.outputs.version }}
+          mkdir -p dist
+          cp src/tinytapeout_dip.bin dist/$NAME.bin
+          cp src/tinytapeout_dip.elf dist/$NAME.elf
+          ls -l dist
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.out.outputs.name }}
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          cat > notes.md <<EOF
+          ## Flashing
+
+          1. Hold the **BOOT** button while plugging the TT DIP into USB, then release it.
+          2. Within **10 seconds**, flash \`$NAME.bin\` with [minichlink](https://github.com/cnlohr/ch32fun/tree/master/minichlink):
+
+             \`\`\`
+             minichlink -w $NAME.bin flash -b
+             \`\`\`
+
+             The bootloader exits after 10 seconds. If minichlink does not find the board, unplug it and repeat step 1.
+
+          minichlink: on Windows use the prebuilt [\`minichlink.exe\`](https://github.com/cnlohr/ch32fun/blob/master/minichlink/minichlink.exe); elsewhere build it with \`make -C minichlink\` in [ch32fun](https://github.com/cnlohr/ch32fun) (needs the libusb-1.0 and libudev development packages). On Linux, add the udev rule from the [README](https://github.com/$GH_REPO/blob/$TAG/README.md#new-firmware).
+
+          \`$NAME.elf\` is the same build with debug symbols, for gdb and crash addresses.
+          EOF
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes --notes-file notes.md
+          fi
+          gh release upload "$TAG" dist/* --clobber

@@ -49,14 +49,6 @@ build/
 Build/
 build-*/
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
-
 # Temporary files
 *.tmp
 *.log
@@ -72,3 +64,6 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# clangd compilation database (ch32fun 'make clangd')
+compile_commands.json
